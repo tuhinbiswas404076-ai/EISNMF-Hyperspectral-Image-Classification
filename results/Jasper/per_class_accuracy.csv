@@ -1,0 +1,5 @@
+Class,Test pixels,Accuracy %
+tree,519,92.49
+water,593,99.16
+dirt,264,73.11
+road,124,77.42

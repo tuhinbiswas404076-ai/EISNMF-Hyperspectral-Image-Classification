@@ -1,0 +1,5 @@
+Class,Test pixels,Accuracy %
+Asphalt Road,4463,81.54
+Grass,4945,66.51
+Tree,3730,93.59
+Roof,1112,79.5

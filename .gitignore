@@ -1,0 +1,27 @@
+# Python environments and generated caches
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+.ipynb_checkpoints/
+
+# Local data and uploaded archives
+data_unmixing/
+data_unmixing-main/
+data_unmixing-main.zip
+*.mat
+
+# Large generated arrays and model weights
+*.npy
+*.h5
+*.keras
+models/*
+!models/README.md
+
+# Streamlit secrets and local configuration
+.streamlit/secrets.toml
+
+# OS/editor files
+.DS_Store
+Thumbs.db

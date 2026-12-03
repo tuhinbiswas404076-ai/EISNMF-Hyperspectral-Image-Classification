@@ -1,0 +1,2 @@
+Dataset,Input,OA %,AA %,Kappa,Epochs,Train time (s)
+Jasper,EISNMF abundance maps (4 channels),90.4667,85.5419,0.8618,40,1862.1723

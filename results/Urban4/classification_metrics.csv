@@ -1,0 +1,2 @@
+Dataset,Input,OA %,AA %,Kappa,Epochs,Train time (s)
+Urban4,EISNMF abundance maps (4 channels),79.3193,80.2844,0.712,33,1390.082

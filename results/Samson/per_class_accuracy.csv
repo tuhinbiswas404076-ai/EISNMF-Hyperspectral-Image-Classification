@@ -1,0 +1,4 @@
+Class,Test pixels,Accuracy %
+rock,525,90.29
+Tree,691,97.54
+water,234,94.44

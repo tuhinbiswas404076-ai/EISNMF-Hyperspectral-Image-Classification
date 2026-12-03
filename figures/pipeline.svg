@@ -1,0 +1,67 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="780" height="910" viewBox="0 0 780 910" role="img" aria-labelledby="title description">
+  <title id="title">EISNMF-CNN research pipeline</title>
+  <desc id="description">The complete workflow from hyperspectral data loading through unmixing, CNN classification, and evaluation.</desc>
+  <rect width="780" height="910" fill="#f8fafc"/>
+  <text x="390" y="28" text-anchor="middle" font-family="Arial, sans-serif" font-size="21" font-weight="700" fill="#18212b">EISNMF–CNN Research Workflow</text>
+  <g font-family="Arial, sans-serif" font-size="15" text-anchor="middle" fill="#18212b" stroke="#3973ac" stroke-width="2">
+    <rect x="95" y="48" width="590" height="44" rx="10" fill="#e8f1fb"/>
+    <text x="390" y="76" stroke="none">Hyperspectral Dataset</text>
+    <path d="M390 92 V105" fill="none" stroke="#526779" stroke-width="2" marker-end="url(#arrow)"/>
+
+    <rect x="95" y="109" width="590" height="44" rx="10" fill="#e8f1fb"/>
+    <text x="390" y="137" stroke="none">Data Loading and Preprocessing</text>
+    <path d="M390 153 V166" fill="none" stroke="#526779" stroke-width="2" marker-end="url(#arrow)"/>
+
+    <rect x="95" y="170" width="590" height="44" rx="10" fill="#e8f1fb"/>
+    <text x="390" y="198" stroke="none">VCA Endmember Initialization</text>
+    <path d="M390 214 V227" fill="none" stroke="#526779" stroke-width="2" marker-end="url(#arrow)"/>
+
+    <rect x="95" y="231" width="590" height="44" rx="10" fill="#e8f1fb"/>
+    <text x="390" y="259" stroke="none">FCLS Abundance Initialization</text>
+    <path d="M390 275 V288" fill="none" stroke="#526779" stroke-width="2" marker-end="url(#arrow)"/>
+
+    <rect x="95" y="292" width="590" height="44" rx="10" fill="#dbeafe"/>
+    <text x="390" y="320" stroke="none">EISNMF Spectral Unmixing</text>
+    <path d="M390 336 V349" fill="none" stroke="#526779" stroke-width="2" marker-end="url(#arrow)"/>
+
+    <rect x="95" y="353" width="590" height="44" rx="10" fill="#dbeafe"/>
+    <text x="390" y="381" stroke="none">Endmember Estimation + Abundance Maps</text>
+    <path d="M390 397 V410" fill="none" stroke="#526779" stroke-width="2" marker-end="url(#arrow)"/>
+
+    <rect x="95" y="414" width="590" height="44" rx="10" fill="#dbeafe"/>
+    <text x="390" y="442" stroke="none">Hyperspectral Reconstruction</text>
+    <path d="M390 458 V471" fill="none" stroke="#526779" stroke-width="2" marker-end="url(#arrow)"/>
+
+    <rect x="95" y="475" width="590" height="44" rx="10" fill="#e8f1fb"/>
+    <text x="390" y="503" stroke="none">Abundance Cube Preparation</text>
+    <path d="M390 519 V532" fill="none" stroke="#526779" stroke-width="2" marker-end="url(#arrow)"/>
+
+    <rect x="95" y="536" width="590" height="44" rx="10" fill="#e8f1fb"/>
+    <text x="390" y="564" stroke="none">Block-Based Train / Validation / Test Split</text>
+    <path d="M390 580 V593" fill="none" stroke="#526779" stroke-width="2" marker-end="url(#arrow)"/>
+
+    <rect x="95" y="597" width="590" height="44" rx="10" fill="#e8f1fb"/>
+    <text x="390" y="625" stroke="none">Patch Extraction and Data Augmentation</text>
+    <path d="M390 641 V654" fill="none" stroke="#526779" stroke-width="2" marker-end="url(#arrow)"/>
+
+    <rect x="95" y="658" width="590" height="44" rx="10" fill="#dbeafe"/>
+    <text x="390" y="686" stroke="none">CNN Model Training</text>
+    <path d="M390 702 V715" fill="none" stroke="#526779" stroke-width="2" marker-end="url(#arrow)"/>
+
+    <rect x="95" y="719" width="590" height="44" rx="10" fill="#dbeafe"/>
+    <text x="390" y="747" stroke="none">Pixel-Wise Classification</text>
+    <path d="M390 763 V776" fill="none" stroke="#526779" stroke-width="2" marker-end="url(#arrow)"/>
+
+    <rect x="95" y="780" width="590" height="44" rx="10" fill="#e8f1fb"/>
+    <text x="390" y="808" stroke="none">Performance Evaluation</text>
+    <path d="M390 824 V837" fill="none" stroke="#526779" stroke-width="2" marker-end="url(#arrow)"/>
+
+    <rect x="95" y="841" width="590" height="44" rx="10" fill="#d7ead8"/>
+    <text x="390" y="869" stroke="none">Final Classification Maps and Results</text>
+  </g>
+  <defs>
+    <marker id="arrow" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto" markerUnits="strokeWidth">
+      <path d="M0,0 L0,6 L7,3 z" fill="#526779"/>
+    </marker>
+  </defs>
+</svg>

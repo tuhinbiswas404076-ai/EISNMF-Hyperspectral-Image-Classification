@@ -1,0 +1,2 @@
+Dataset,Input,OA %,AA %,Kappa,Epochs,Train time (s)
+Samson,EISNMF abundance maps (3 channels),94.4138,94.09,0.9089,37,935.7759
