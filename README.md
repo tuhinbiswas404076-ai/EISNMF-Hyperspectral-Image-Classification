@@ -199,11 +199,15 @@ not add synthetic metrics or prediction maps as placeholders.
 
 ## Research figure gallery
 
-These are actual experiment figures in the repository. Each dataset group
-contains its VCA initialization comparison, RGB/ground-truth view, EISNMF
-endmembers and abundance maps, reconstruction/error visualization, convergence,
-CNN training curves, confusion matrices, per-class results, classification/error
-maps, and the model architecture used for that dataset.
+All **37 PNG files** currently available in the project are tracked in this
+repository: 11 figures each for Jasper Ridge, Samson, and Urban (33 total),
+three cross-dataset comparison plots, and one application screenshot. The
+dataset figures cover VCA initialization, RGB/ground truth, EISNMF endmembers
+and abundance maps, reconstruction/error, convergence, CNN training curves,
+confusion matrices, per-class accuracy, classification/error maps, and CNN
+architecture. The research figures are from the saved experiment outputs; the
+README embeds each file below, and the Streamlit gallery provides viewing and
+download controls.
 
 <details>
 <summary>Jasper Ridge figures</summary>
