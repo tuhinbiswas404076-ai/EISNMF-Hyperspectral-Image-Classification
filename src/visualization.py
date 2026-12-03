@@ -160,6 +160,87 @@ def dataset_comparison_figure(comparison):
     return fig
 
 
+def unmixing_dataset_comparison_figure(metrics):
+    """Compare measured VCA-FCLS and EISNMF metrics across datasets."""
+    datasets = list(dict.fromkeys(metrics["Dataset"].astype(str)))
+    methods = list(dict.fromkeys(metrics["Method"].astype(str)))
+    columns = [
+        ("SAD (rad)", "SAD (radians)"),
+        ("SID", "SID"),
+        ("RMSE", "Abundance RMSE"),
+        ("Rec. error", "Relative reconstruction error"),
+    ]
+    fig, axes = plt.subplots(2, 2, figsize=(12, 8))
+    positions = np.arange(len(datasets))
+    width = 0.8 / max(len(methods), 1)
+
+    for axis, (column, title) in zip(axes.flat, columns):
+        for index, method in enumerate(methods):
+            rows = metrics[metrics["Method"].astype(str) == method].set_index("Dataset")
+            values = rows[column].reindex(datasets).to_numpy(dtype=float)
+            offset = (index - (len(methods) - 1) / 2) * width
+            axis.bar(positions + offset, values, width=width, label=method)
+        axis.set_title(title)
+        axis.set_xticks(positions, datasets, rotation=20, ha="right")
+        axis.grid(axis="y", alpha=0.25)
+    axes[0, 0].legend()
+    fig.tight_layout()
+    return fig
+
+
+def training_time_comparison_figure(comparison):
+    """Plot recorded CNN training time; no missing runtime values are inferred."""
+    column = (
+        "Training time"
+        if "Training time" in comparison.columns
+        else "Train time (s)"
+        if "Train time (s)" in comparison.columns
+        else None
+    )
+    if column is None:
+        raise KeyError("Comparison data does not contain a recorded training-time column.")
+
+    fig, axis = plt.subplots(figsize=(7, 4))
+    bars = axis.bar(comparison["Dataset"], comparison[column], color="#3973ac")
+    axis.set_ylabel("CNN training time (seconds)")
+    axis.set_title("Recorded CNN training time")
+    axis.tick_params(axis="x", rotation=20)
+    axis.grid(axis="y", alpha=0.25)
+    for bar, value in zip(bars, comparison[column]):
+        axis.text(
+            bar.get_x() + bar.get_width() / 2,
+            value,
+            f"{value:.0f}",
+            ha="center",
+            va="bottom",
+            fontsize=8,
+        )
+    fig.tight_layout()
+    return fig
+
+
+def test_prediction_map_figure(prediction_map, class_names):
+    """Show held-out CNN predictions, leaving all non-test pixels blank."""
+    values = np.ma.masked_where(prediction_map == 0, prediction_map - 1)
+    cmap = plt.get_cmap("tab10", len(class_names)).copy()
+    cmap.set_bad("white")
+
+    fig, axis = plt.subplots(figsize=(7, 6))
+    image = axis.imshow(
+        values,
+        cmap=cmap,
+        vmin=0,
+        vmax=len(class_names) - 1,
+        interpolation="nearest",
+    )
+    colorbar = fig.colorbar(image, ax=axis, ticks=np.arange(len(class_names)))
+    colorbar.ax.set_yticklabels(class_names)
+    axis.set_title("Saved CNN predictions on held-out test pixels")
+    axis.axis("off")
+    fig.tight_layout()
+    return fig
+
+
 def pipeline_figure():
     """Render the project's documented research workflow."""
     steps = [

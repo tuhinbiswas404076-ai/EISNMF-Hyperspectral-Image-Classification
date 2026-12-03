@@ -58,10 +58,12 @@ results browser. It also retains the notebook as the original research
 reference.
 
 The full pipeline is computationally intensive, especially for Urban, and is
-not expected to fit every Streamlit Community Cloud instance. The raw datasets
-and large binary outputs are not bundled; the viewer uses the small saved CSV
-and PNG results. Legacy experiment outputs do not include test inference time
-or unaugmented training/validation counts. Future work could add a validated
+not expected to fit every Streamlit Community Cloud instance. Raw datasets and
+the largest uncompressed arrays are not bundled. The repository includes the
+actual EISNMF MAT outputs, compatible CNN weights, compressed reconstruction
+cubes, CSVs, and plots, so the results browser and held-out inference demo do
+not need the source dataset. Legacy runs do not include test inference time or
+unaugmented train/validation counts. Future work could add a validated
 external data store, reproducible environment lock, and measured deployment
 benchmarks.
 
@@ -72,9 +74,12 @@ benchmarks.
 For each dataset, the loader creates a spectral matrix
 \(Y \in \mathbb{R}^{B \times N}\), where \(B\) is the number of bands and \(N\)
 is the number of pixels. Ground-truth abundance columns are used to derive
-dominant-material labels. VCA initializes endmembers \(A\), and the notebook's
-FCLS-style multiplicative updates initialize abundances \(S\), including a
-penalty for the sum-to-one constraint.
+dominant-material labels. VCA projects spectra into the signal subspace and
+selects extreme pixels along successive directions to initialize endmembers
+\(A\). FCLS initializes abundances by minimizing
+\(\lVert Y-AS\rVert_F^2\) subject to \(S \ge 0\) and a per-pixel sum-to-one
+constraint. The notebook implements this with multiplicative updates on an
+augmented system that penalizes violations of the sum constraint.
 
 ### EISNMF
 
@@ -119,7 +124,11 @@ model consists of:
 Training uses the original block split, training-only flips/rotations,
 balanced class weights, Adam, early stopping, and learning-rate reduction.
 Training runs only after the user presses **Run EISNMF + CNN**. The app can
-also load a saved weights file if it is available and matches this model.
+also load a saved weights file if it is available and matches this model. The
+**Run saved CNN on held-out test pixels** action performs actual inference
+using the checked-in EISNMF abundance cube and compatible weights, reproduces
+the deterministic held-out split, and displays its measured metrics and map;
+it does not retrain the model.
 
 ## Evaluation
 
@@ -186,6 +195,74 @@ evaluation CSVs. It includes:
 Add further actual plots under `figures/<dataset>/` as they are generated. Do
 not add synthetic metrics or prediction maps as placeholders.
 
+## Research figure gallery
+
+These are actual experiment figures in the repository. Each dataset group
+contains its VCA initialization comparison, RGB/ground-truth view, EISNMF
+endmembers and abundance maps, reconstruction/error visualization, convergence,
+CNN training curves, confusion matrices, per-class results, classification/error
+maps, and the model architecture used for that dataset.
+
+<details>
+<summary>Jasper Ridge figures</summary>
+
+![Jasper Ridge VCA initialization](figures/Jasper/00_vca_initialization.png)
+![Jasper Ridge RGB and ground truth](figures/Jasper/01_original_and_groundtruth.png)
+![Jasper Ridge endmember comparison](figures/Jasper/02_endmembers.png)
+![Jasper Ridge abundance maps](figures/Jasper/03_abundance_maps.png)
+![Jasper Ridge reconstruction and error](figures/Jasper/04_reconstruction.png)
+![Jasper Ridge EISNMF convergence](figures/Jasper/05_eisnmf_convergence.png)
+![Jasper Ridge training and validation curves](figures/Jasper/06_training_curves.png)
+![Jasper Ridge confusion matrices](figures/Jasper/07_confusion_matrix.png)
+![Jasper Ridge per-class accuracy](figures/Jasper/08_per_class_accuracy.png)
+![Jasper Ridge classification and error maps](figures/Jasper/09_classification_map.png)
+![Jasper Ridge CNN architecture](figures/Jasper/10_cnn_architecture.png)
+
+</details>
+
+<details>
+<summary>Samson figures</summary>
+
+![Samson VCA initialization](figures/Samson/00_vca_initialization.png)
+![Samson RGB and ground truth](figures/Samson/01_original_and_groundtruth.png)
+![Samson endmember comparison](figures/Samson/02_endmembers.png)
+![Samson abundance maps](figures/Samson/03_abundance_maps.png)
+![Samson reconstruction and error](figures/Samson/04_reconstruction.png)
+![Samson EISNMF convergence](figures/Samson/05_eisnmf_convergence.png)
+![Samson training and validation curves](figures/Samson/06_training_curves.png)
+![Samson confusion matrices](figures/Samson/07_confusion_matrix.png)
+![Samson per-class accuracy](figures/Samson/08_per_class_accuracy.png)
+![Samson classification and error maps](figures/Samson/09_classification_map.png)
+![Samson CNN architecture](figures/Samson/10_cnn_architecture.png)
+
+</details>
+
+<details>
+<summary>Urban (4 endmembers) figures</summary>
+
+![Urban VCA initialization](figures/Urban4/00_vca_initialization.png)
+![Urban RGB and ground truth](figures/Urban4/01_original_and_groundtruth.png)
+![Urban endmember comparison](figures/Urban4/02_endmembers.png)
+![Urban abundance maps](figures/Urban4/03_abundance_maps.png)
+![Urban reconstruction and error](figures/Urban4/04_reconstruction.png)
+![Urban EISNMF convergence](figures/Urban4/05_eisnmf_convergence.png)
+![Urban training and validation curves](figures/Urban4/06_training_curves.png)
+![Urban confusion matrices](figures/Urban4/07_confusion_matrix.png)
+![Urban per-class accuracy](figures/Urban4/08_per_class_accuracy.png)
+![Urban classification and error maps](figures/Urban4/09_classification_map.png)
+![Urban CNN architecture](figures/Urban4/10_cnn_architecture.png)
+
+</details>
+
+### Cross-dataset plots
+
+![OA, AA, and Kappa comparison](figures/comparison/dataset_metrics.png)
+![VCA-FCLS and EISNMF unmixing metrics](figures/comparison/unmixing_metrics.png)
+![Recorded CNN training times](figures/comparison/training_time.png)
+
+The comparison files use the measured CSV outputs. Test-inference runtime was
+not recorded by the legacy runs, so a test-time comparison is not shown.
+
 ### Application screenshot
 
 The following is a screenshot of the locally running Streamlit application
@@ -209,9 +286,9 @@ showing the completed experiment records:
 ├── .streamlit/
 │   └── config.toml
 ├── data_unmixing/             # local only; excluded from Git
-├── figures/                   # actual small PNG outputs and pipeline.svg
-├── results/                   # actual CSV outputs
-└── models/                    # weights documentation; weights excluded
+├── figures/                   # actual per-dataset and comparison plots
+├── results/                   # CSVs, EISNMF outputs, CNN weights, compressed cubes
+└── models/                    # model-weight documentation
 ```
 
 ## Installation and local use
@@ -268,10 +345,11 @@ git commit -m "Describe your update"
 git push origin main
 ```
 
-The `.gitignore` excludes local datasets, archives, MAT/NumPy intermediates,
-model weights, caches, and secrets. It intentionally keeps the small, genuine
-CSV summaries and PNG figures used by the results explorer. Check `git status`
-before every commit; never commit credentials or private data.
+The `.gitignore` excludes raw datasets, archives, caches, secrets, and the
+largest uncompressed arrays. It keeps the three small compatible CNN weights,
+the EISNMF outputs required for live held-out inference, compressed reconstructed
+cubes, actual CSV results, and generated figures. Check `git status` before
+every commit; never commit credentials or private data.
 
 ## Streamlit Community Cloud
 
@@ -285,13 +363,12 @@ before every commit; never commit credentials or private data.
 7. Test a full run only after the dataset is available in the runtime and
    sufficient memory is available.
 
-The deployment instructions have not been validated against a live Streamlit
-Community Cloud deployment. The included small CSV/PNG outputs enable a useful
-results-browser deployment without the original datasets or model weights.
+The precomputed results, compressed outputs, and saved weights enable the
+results browser and held-out inference without the original datasets.
 Community Cloud cannot access a path on your PC. To train remotely, provision
 the dataset to the app runtime using a suitable external storage/download
-workflow, or run training locally; do not commit the raw dataset or large
-weights just to make deployment appear complete.
+workflow, or run training locally; do not commit the raw dataset just to make
+deployment appear complete.
 
 ### Troubleshooting
 
@@ -307,9 +384,10 @@ weights just to make deployment appear complete.
 - **Memory limits:** do not launch the full Urban run on a small cloud instance.
   Use the saved results explorer or run training on a machine with sufficient
   RAM.
-- **Model weights unavailable:** the results explorer remains usable without
-  weights. New weights are generated only by an explicit training run and are
-  intentionally ignored by Git.
+- **Saved model inference unavailable:** confirm the matching `.mat` EISNMF
+  outputs and `cnn_abundance.weights.h5` file for the selected dataset are
+  present. The live inference button evaluates only the deterministic held-out
+  split and does not retrain the CNN.
 
 ## Local test checklist
 

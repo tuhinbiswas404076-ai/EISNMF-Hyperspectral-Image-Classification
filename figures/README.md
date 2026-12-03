@@ -1,8 +1,9 @@
-# Generated figures
+# Research figures
 
-The PNG files in the dataset subfolders are actual visualizations produced by
-the completed notebook runs. They are displayed by the Streamlit results
-explorer. New full-pipeline runs update the corresponding dataset figures.
+The dataset PNGs are actual outputs from the completed notebook runs. The VCA
+initialization and CNN architecture panels were generated from the same
+dataset files and the existing VCA/model-visualization functions. The
+`comparison/` charts are generated from the checked-in measured CSV results.
 
-Large raw datasets and binary intermediate outputs are intentionally excluded
-from Git; see the project README for data setup.
+The Streamlit gallery displays these images and offers individual downloads.
+New full-pipeline runs update the figures for the selected dataset.

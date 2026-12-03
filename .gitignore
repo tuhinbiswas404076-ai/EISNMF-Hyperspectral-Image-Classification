@@ -227,11 +227,17 @@ data_unmixing/
 data_unmixing-main/
 data_unmixing-main.zip
 *.mat
+!results/Jasper/eisnmf_outputs.mat
+!results/Samson/eisnmf_outputs.mat
+!results/Urban4/eisnmf_outputs.mat
 
 # Large generated arrays and model weights
 *.npy
 *.h5
 *.keras
+!results/Jasper/cnn_abundance.weights.h5
+!results/Samson/cnn_abundance.weights.h5
+!results/Urban4/cnn_abundance.weights.h5
 models/*
 !models/README.md
 

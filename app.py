@@ -4,6 +4,7 @@ import os
 from pathlib import Path
 
 import matplotlib.pyplot as plt
+import numpy as np
 import pandas as pd
 import streamlit as st
 
@@ -13,8 +14,11 @@ from src.visualization import (
     model_architecture_figure,
     per_class_accuracy_figure,
     pipeline_figure,
+    test_prediction_map_figure,
     unmixing_metrics_figure,
+    unmixing_dataset_comparison_figure,
     vca_initialization_figure,
+    training_time_comparison_figure,
 )
 
 
@@ -27,6 +31,7 @@ DATASET_TAGS = {
     "Urban (4 endmembers)": ("Urban", 4),
 }
 PLOT_FILES = {
+    "00_vca_initialization.png": "VCA initialization versus ground-truth endmembers",
     "01_original_and_groundtruth.png": "False-colour hyperspectral image and ground-truth map",
     "02_endmembers.png": "Ground-truth and EISNMF endmember signatures",
     "03_abundance_maps.png": "Ground-truth and estimated abundance maps",
@@ -36,6 +41,7 @@ PLOT_FILES = {
     "07_confusion_matrix.png": "Confusion matrices (counts and normalized)",
     "08_per_class_accuracy.png": "Per-class test accuracy",
     "09_classification_map.png": "Ground-truth, prediction, test-error, and split maps",
+    "10_cnn_architecture.png": "CNN architecture used for this dataset",
 }
 
 st.set_page_config(
@@ -50,6 +56,17 @@ def _read_csv(path, modified_ns):
     return pd.read_csv(path)
 
 
+@st.cache_data(show_spinner=False)
+def _read_eisnmf_outputs(path, modified_ns):
+    from scipy.io import loadmat
+
+    outputs = loadmat(path)
+    return (
+        outputs["abundance_cube"].astype(np.float32),
+        outputs["labels"].astype(np.int32),
+    )
+
+
 @st.cache_resource(show_spinner="Loading saved CNN weights...")
 def _load_saved_model(weights_path, modified_ns, patch, abundance_channels, num_classes):
     from src.research_pipeline import build_model
@@ -57,6 +74,77 @@ def _load_saved_model(weights_path, modified_ns, patch, abundance_channels, num_
     model = build_model(patch, abundance_channels, num_classes)
     model.load_weights(weights_path)
     return model
+
+
+def _run_saved_test_inference(tag, n_classes, progress_callback):
+    from sklearn.metrics import accuracy_score, cohen_kappa_score, confusion_matrix, recall_score
+
+    from src.research_pipeline import (
+        BATCH,
+        BLOCK,
+        MAX_TEST_PER_CLASS,
+        MAX_TRAIN_PER_CLASS,
+        MAX_VAL_PER_CLASS,
+        PATCH,
+        SEED,
+        block_split,
+        extract_patches,
+        sample_pixels,
+    )
+
+    weights_path = RESULTS / tag / "cnn_abundance.weights.h5"
+    outputs_path = RESULTS / tag / "eisnmf_outputs.mat"
+    cube, labels = _read_eisnmf_outputs(
+        str(outputs_path),
+        outputs_path.stat().st_mtime_ns,
+    )
+    if cube.shape[:2] != labels.shape or cube.shape[2] != n_classes:
+        raise ValueError(f"Saved abundance cube and labels are incompatible for {tag}.")
+
+    split_map = block_split(labels.shape, BLOCK, SEED)
+    pixels = sample_pixels(
+        labels,
+        split_map,
+        n_classes,
+        caps=(MAX_TRAIN_PER_CLASS, MAX_VAL_PER_CLASS, MAX_TEST_PER_CLASS),
+        seed=SEED,
+    )
+    rows, columns, y_true = pixels[2]
+    if not len(y_true):
+        raise ValueError(f"No held-out test pixels are available for {tag}.")
+
+    model = _load_saved_model(
+        str(weights_path),
+        weights_path.stat().st_mtime_ns,
+        PATCH,
+        n_classes,
+        n_classes,
+    )
+    predictions = np.empty(len(y_true), dtype=np.int32)
+    batch_size = min(512, max(1, BATCH * 8))
+    for start in range(0, len(y_true), batch_size):
+        end = min(start + batch_size, len(y_true))
+        patches = extract_patches(cube, rows[start:end], columns[start:end], PATCH)
+        probabilities = model(patches[..., None], training=False).numpy()
+        predictions[start:end] = np.argmax(probabilities, axis=1)
+        progress_callback(end / len(y_true), f"Inferred {end:,} of {len(y_true):,} held-out pixels")
+
+    prediction_map = np.zeros_like(labels, dtype=np.int16)
+    prediction_map[rows, columns] = predictions + 1
+    matrix = confusion_matrix(y_true, predictions, labels=np.arange(n_classes))
+    metrics = {
+        "OA": 100 * accuracy_score(y_true, predictions),
+        "AA": 100 * recall_score(
+            y_true,
+            predictions,
+            labels=np.unique(y_true),
+            average="macro",
+            zero_division=0,
+        ),
+        "Kappa": cohen_kappa_score(y_true, predictions),
+        "Test pixels": len(y_true),
+    }
+    return prediction_map, matrix, metrics
 
 
 def _csv(path):
@@ -100,6 +188,21 @@ def _render_home(comparison):
     st.markdown(
         "Explore completed experiments or explicitly launch the original "
         "VCA → FCLS → EISNMF → CNN research pipeline."
+    )
+    st.info(
+        "**Precomputed results** are the checked-in notebook outputs. "
+        "**Live inference** runs the saved CNN on the deterministic held-out "
+        "pixels using the saved abundance cube. **New training** runs only "
+        "after submission on the Run pipeline page."
+    )
+    st.subheader("Objectives and contributions")
+    st.markdown(
+        "- Estimate material endmembers and abundance maps with the original EISNMF method.\n"
+        "- Classify spatial patches of EISNMF abundance maps with the original 3D/2D CNN.\n"
+        "- Compare real held-out metrics and inspect the saved figures for three benchmark datasets."
+    )
+    st.caption(
+        "Stack: Python, NumPy, SciPy, scikit-learn, TensorFlow/Keras, Matplotlib, and Streamlit."
     )
     st.subheader("Research workflow")
     figure = pipeline_figure()
@@ -150,12 +253,23 @@ def _render_results(comparison, tag):
     score[1].metric("Cohen's Kappa", f"{row['Kappa']:.4f}")
     score[2].metric("EISNMF reference OA", f"{row['EISNMF reference OA %']:.2f}%")
 
-    tabs = st.tabs(["Overview", "Unmixing", "CNN", "Evaluation", "Downloads"])
+    tabs = st.tabs(
+        [
+            "Dataset overview",
+            "Spectral unmixing",
+            "CNN classification",
+            "Evaluation dashboard",
+            "Results gallery",
+            "Download center",
+        ]
+    )
     with tabs[0]:
         _show_saved_figure(tag, "01_original_and_groundtruth.png", PLOT_FILES["01_original_and_groundtruth.png"])
         if len(comparison) > 1:
             st.subheader("Dataset comparison")
             _show_plot(dataset_comparison_figure(comparison))
+            time_figure = training_time_comparison_figure(comparison)
+            _show_plot(time_figure)
     with tabs[1]:
         metric_path = RESULTS / tag / "unmixing_metrics.csv"
         metrics = _csv(metric_path)
@@ -165,6 +279,11 @@ def _render_results(comparison, tag):
             _show_plot(unmixing_metrics_figure(metrics))
         else:
             st.info("Unmixing metric CSV is not available.")
+        _show_saved_figure(
+            tag,
+            "00_vca_initialization.png",
+            PLOT_FILES["00_vca_initialization.png"],
+        )
         if st.button(
             "Compute VCA initialization comparison from the dataset",
             key=f"vca-{tag}",
@@ -214,6 +333,7 @@ def _render_results(comparison, tag):
         metrics_path = RESULTS / tag / "classification_metrics.csv"
         training_metrics = _csv(metrics_path)
         weights_path = RESULTS / tag / "cnn_abundance.weights.h5"
+        outputs_path = RESULTS / tag / "eisnmf_outputs.mat"
         if training_metrics is not None:
             st.dataframe(training_metrics, hide_index=True, width="stretch")
             if "Test time (s)" not in training_metrics.columns:
@@ -232,6 +352,68 @@ def _render_results(comparison, tag):
                 summary_lines = []
                 model.summary(print_fn=summary_lines.append)
                 st.code("\n".join(summary_lines), language="text")
+            if outputs_path.is_file():
+                inference_key = (
+                    f"saved_test_inference_{tag}_"
+                    f"{weights_path.stat().st_mtime_ns}_"
+                    f"{outputs_path.stat().st_mtime_ns}"
+                )
+                inference = None
+                if st.button(
+                    "Run saved CNN on held-out test pixels",
+                    key=f"infer-{tag}",
+                ):
+                    if inference_key in st.session_state:
+                        inference = st.session_state[inference_key]
+                        st.info("Showing cached inference for this browser session.")
+                    else:
+                        progress = st.progress(0.0)
+                        status = st.empty()
+
+                        def update_inference_progress(value, message):
+                            progress.progress(min(max(float(value), 0.0), 1.0))
+                            status.info(message)
+
+                        try:
+                            prediction_map, matrix, measured = _run_saved_test_inference(
+                                tag,
+                                int(row["Materials"]),
+                                update_inference_progress,
+                            )
+                        except (FileNotFoundError, KeyError, OSError, ValueError) as error:
+                            st.error(f"Saved-model inference could not run: {error}")
+                        else:
+                            inference = (prediction_map, matrix, measured)
+                            st.session_state[inference_key] = inference
+                            st.success("Live inference completed using the saved CNN and abundance cube.")
+                if inference is None:
+                    inference = st.session_state.get(inference_key)
+                if inference is not None:
+                    prediction_map, matrix, measured = inference
+                    metrics = st.columns(4)
+                    metrics[0].metric("Inference OA", f"{measured['OA']:.2f}%")
+                    metrics[1].metric("Inference AA", f"{measured['AA']:.2f}%")
+                    metrics[2].metric("Inference Kappa", f"{measured['Kappa']:.4f}")
+                    metrics[3].metric("Held-out pixels", f"{measured['Test pixels']:,}")
+                    per_class = _csv(RESULTS / tag / "per_class_accuracy.csv")
+                    class_names = (
+                        list(per_class["Class"])
+                        if per_class is not None
+                        else [f"Class {index + 1}" for index in range(len(matrix))]
+                    )
+                    matrix_frame = pd.DataFrame(
+                        matrix,
+                        index=class_names,
+                        columns=class_names,
+                    )
+                    _show_plot(confusion_matrix_figure(matrix_frame))
+                    _show_plot(test_prediction_map_figure(prediction_map, class_names))
+                    st.caption(
+                        "Predictions were recomputed for the deterministic held-out test split; "
+                        "the model was not retrained."
+                    )
+            else:
+                st.info("Saved abundance cube/labels are unavailable for live test inference.")
         else:
             st.info("Saved model weights are not present in this deployment.")
     with tabs[3]:
@@ -262,7 +444,70 @@ def _render_results(comparison, tag):
             )
             st.subheader("Baseline abundance classification versus CNN")
             st.bar_chart(baseline, x="Method", y="OA (%)")
+        for comparison_plot, caption in (
+            ("dataset_metrics.png", "OA, AA, and Kappa comparison"),
+            ("unmixing_metrics.png", "VCA-FCLS and EISNMF metric comparison"),
+            ("training_time.png", "Recorded CNN training times"),
+        ):
+            comparison_path = FIGURES / "comparison" / comparison_plot
+            if comparison_path.is_file():
+                st.image(str(comparison_path), caption=caption, width="stretch")
+        unmixing_tables = [
+            _csv(RESULTS / dataset_tag / "unmixing_metrics.csv")
+            for dataset_tag in ("Jasper", "Samson", "Urban4")
+        ]
+        available_unmixing = [table for table in unmixing_tables if table is not None]
+        if available_unmixing:
+            st.subheader("Cross-dataset unmixing metrics")
+            _show_plot(
+                unmixing_dataset_comparison_figure(
+                    pd.concat(available_unmixing, ignore_index=True)
+                )
+            )
     with tabs[4]:
+        available_plots = [
+            filename
+            for filename in PLOT_FILES
+            if (FIGURES / tag / filename).is_file()
+        ]
+        if available_plots:
+            selected_plot = st.selectbox(
+                "Choose an actual saved plot",
+                available_plots,
+                format_func=lambda filename: PLOT_FILES[filename],
+                key=f"gallery-{tag}",
+            )
+            selected_path = FIGURES / tag / selected_plot
+            st.image(
+                str(selected_path),
+                caption=PLOT_FILES[selected_plot],
+                width="stretch",
+            )
+            _add_download(
+                selected_path,
+                "Download selected plot",
+                f"gallery-{tag}-{selected_plot}",
+                "image/png",
+            )
+        else:
+            st.info("No saved research figures are available for this dataset.")
+        comparison_gallery = (
+            ("dataset_metrics.png", "OA, AA, and Kappa comparison"),
+            ("unmixing_metrics.png", "VCA-FCLS and EISNMF metric comparison"),
+            ("training_time.png", "Recorded CNN training times"),
+        )
+        st.subheader("Cross-dataset gallery")
+        for filename, caption in comparison_gallery:
+            path = FIGURES / "comparison" / filename
+            if path.is_file():
+                st.image(str(path), caption=caption, width="stretch")
+                _add_download(
+                    path,
+                    f"Download {filename}",
+                    f"gallery-comparison-{filename}",
+                    "image/png",
+                )
+    with tabs[5]:
         st.subheader("Download available outputs")
         for filename in (
             "classification_metrics.csv",
@@ -276,12 +521,30 @@ def _render_results(comparison, tag):
                 f"{tag}-{filename}",
                 "text/csv",
             )
+        _add_download(
+            RESULTS / "all_datasets_comparison.csv",
+            "Download all-dataset comparison CSV",
+            "all-datasets-comparison",
+            "text/csv",
+        )
         for filename in PLOT_FILES:
             path = FIGURES / tag / filename
             _add_download(path, f"Download {filename}", f"{tag}-{filename}", "image/png")
+        for filename in (
+            "dataset_metrics.png",
+            "unmixing_metrics.png",
+            "training_time.png",
+        ):
+            _add_download(
+                FIGURES / "comparison" / filename,
+                f"Download {filename}",
+                f"comparison-{filename}",
+                "image/png",
+            )
         for filename, mime in (
             ("eisnmf_outputs.mat", "application/octet-stream"),
             ("cnn_abundance.weights.h5", "application/octet-stream"),
+            ("reconstructed_cube.npz", "application/x-npz"),
         ):
             _add_download(
                 RESULTS / tag / filename,
@@ -364,7 +627,7 @@ def main():
     comparison = _csv(RESULTS / "all_datasets_comparison.csv")
     page = st.sidebar.radio(
         "Navigate",
-        ["Project overview", "Results explorer", "Run pipeline"],
+        ["Home", "Dataset Explorer", "Run pipeline"],
     )
 
     available_tags = []
@@ -375,9 +638,9 @@ def main():
         "Samson": "Samson",
         "Urban4": "Urban (4 endmembers)",
     }
-    if page == "Project overview":
+    if page == "Home":
         _render_home(comparison)
-    elif page == "Results explorer":
+    elif page == "Dataset Explorer":
         if not available_tags:
             st.info("No completed dataset results are available.")
             return
