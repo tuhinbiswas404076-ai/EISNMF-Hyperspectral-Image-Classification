@@ -2,10 +2,12 @@
 
 [GitHub repository](https://github.com/tuhinbiswas404076-ai/EISNMF-Hyperspectral-Image-Classification)
 
-An interactive Streamlit front end for the existing hyperspectral unmixing and
-classification research notebook. The original VCA, FCLS, EISNMF, data
-preparation, and CNN methods are retained in `src/research_pipeline.py`; the
-app can inspect completed experiment outputs without retraining.
+An end-to-end hyperspectral image analysis framework combining EISNMF-based
+spectral unmixing and CNN-based classification, evaluated on multiple benchmark
+datasets. This interactive Streamlit front end uses the existing research
+notebook's VCA, FCLS, EISNMF, data preparation, and CNN methods retained in
+`src/research_pipeline.py`; it can inspect completed experiment outputs without
+retraining.
 
 > **Results integrity:** the tables and PNGs currently in `results/` and
 > `figures/` are outputs from the completed notebook runs in this workspace.
