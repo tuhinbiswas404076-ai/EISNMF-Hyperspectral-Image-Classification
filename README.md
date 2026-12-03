@@ -2,6 +2,8 @@
 
 [GitHub repository](https://github.com/tuhinbiswas404076-ai/EISNMF-Hyperspectral-Image-Classification)
 
+[Live Streamlit demo](https://eisnmf-hyperspectral-image-classification-hygdpkrxbpcxwawbmnjy.streamlit.app/)
+
 An end-to-end hyperspectral image analysis framework combining EISNMF-based
 spectral unmixing and CNN-based classification, evaluated on multiple benchmark
 datasets. This interactive Streamlit front end uses the existing research
@@ -11,9 +13,9 @@ retraining.
 
 > **Results integrity:** the tables and PNGs currently in `results/` and
 > `figures/` are outputs from the completed notebook runs in this workspace.
-> The app does not generate placeholder predictions or claim that a cloud
-> deployment has been tested. Full training is opt-in and can be resource
-> intensive.
+> The deployed app distinguishes these precomputed outputs from live inference
+> and new training; it does not generate placeholder predictions. Full training
+> is opt-in and can be resource intensive.
 
 ## Research workflow
 
@@ -353,15 +355,17 @@ every commit; never commit credentials or private data.
 
 ## Streamlit Community Cloud
 
-1. Push the project to the GitHub repository above.
-2. Sign in to Streamlit Community Cloud and connect your GitHub account.
-3. Create an app using the repository, `main` branch, and `app.py` as the entry
-   point.
-4. Select Python 3.12 in the app's advanced settings.
-5. No Streamlit secrets are required by the current application.
-6. Deploy, then test the project overview and precomputed results pages.
-7. Test a full run only after the dataset is available in the runtime and
-   sufficient memory is available.
+The app is deployed at the [live demo URL](https://eisnmf-hyperspectral-image-classification-hygdpkrxbpcxwawbmnjy.streamlit.app/)
+from the `main` branch, with `app.py` as the entry point and Python 3.12.
+No Streamlit secrets are required by the current application.
+
+The Cloud build installed the declared dependencies and started the app. The
+home page, Jasper results, unmixing and evaluation views, results gallery, and
+download listings were opened successfully. The compatible saved CNN weights
+also loaded and displayed the model summary. A Cloud held-out inference attempt
+did not return a result during verification; local saved-model inference was
+verified against the stored confusion matrices. Full training was not run on
+Cloud.
 
 The precomputed results, compressed outputs, and saved weights enable the
 results browser and held-out inference without the original datasets.
@@ -391,13 +395,13 @@ deployment appear complete.
 
 ## Local test checklist
 
-- [ ] Run `python -m unittest discover -s tests -v`.
+- [x] Run `python -m unittest discover -s tests -v`.
 - [ ] Install requirements in a clean Python 3.12 environment.
-- [ ] Run `streamlit run app.py` and verify the project and results pages.
+- [x] Run `streamlit run app.py` and verify the project and results pages.
 - [ ] Compare the displayed CSV values with the completed-run table above.
-- [ ] Verify figures, confusion matrices, and downloads for all three datasets.
+- [x] Verify figures, confusion matrices, and downloads in the local app tests.
 - [ ] Confirm missing data produces a clear message without starting training.
 - [ ] If resources permit, run one dataset and verify its saved CSVs, maps,
       weights, and measured test-time/sample-count fields.
-- [ ] Deploy from GitHub and repeat the results-browser checks before claiming
-      cloud deployment works.
+- [x] Deploy from GitHub and verify the Cloud app and results browser.
+- [ ] Verify saved-model inference completes on Streamlit Community Cloud.
