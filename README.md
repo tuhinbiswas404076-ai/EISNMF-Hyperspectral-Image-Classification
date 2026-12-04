@@ -278,11 +278,24 @@ Alongside the PNG previews, the repository includes nine original MATLAB
 files preserve the corresponding label arrays. The large raw hyperspectral
 data cubes remain excluded.
 
-- **Jasper Ridge:** `end4_Abundance.fig`, `end4_Materials.fig`, and
-  `Jasper_GT.mat`.
-- **Samson:** `end3_Abundances.fig`, `end3_Materials.fig`, and `Samson_GT.mat`.
-- **Urban:** `end4_material_abundance.fig`, the endmember/abundance figures for
-  5 and 6 endmembers, and the matching `end4/5/6_groundTruth.mat` arrays.
+The PNG previews are embedded in the figure gallery above. Download the
+original map assets here:
+
+- **Jasper Ridge:** [abundance figure](figures/source_matlab/Jasper/end4_Abundance.fig),
+  [material figure](figures/source_matlab/Jasper/end4_Materials.fig), and
+  [ground-truth labels](results/source_maps/Jasper/Jasper_GT.mat).
+- **Samson:** [abundance figure](figures/source_matlab/Samson/end3_Abundances.fig),
+  [material figure](figures/source_matlab/Samson/end3_Materials.fig), and
+  [ground-truth labels](results/source_maps/Samson/Samson_GT.mat).
+- **Urban:** [4-endmember abundance figure](figures/source_matlab/Urban/end4_material_abundance.fig);
+  [5-endmember abundance](figures/source_matlab/Urban/end5_Abundances.fig) and
+  [endmembers](figures/source_matlab/Urban/end5_Endmembers.fig);
+  [6-endmember abundance](figures/source_matlab/Urban/end6_Abundances.fig) and
+  [endmembers](figures/source_matlab/Urban/end6_Endmembers.fig); plus the
+  [4-endmember](results/source_maps/Urban/end4_groundTruth.mat),
+  [5-endmember](results/source_maps/Urban/end5_groundTruth.mat), and
+  [6-endmember](results/source_maps/Urban/end6_groundTruth.mat) ground-truth
+  label arrays.
 
 ### Application screenshot
 
