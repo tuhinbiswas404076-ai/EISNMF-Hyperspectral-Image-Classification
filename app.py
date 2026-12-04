@@ -1,5 +1,7 @@
 """Streamlit viewer for genuine EISNMF-CNN results and optional full training."""
 
+import hashlib
+import io
 import os
 import tempfile
 import zipfile
@@ -195,7 +197,8 @@ def _render_home(comparison):
     st.info(
         "**Precomputed results** are the checked-in notebook outputs. "
         "**Live inference** runs the saved CNN on the deterministic held-out "
-        "pixels using the saved abundance cube. **New training** runs only "
+        "pixels using the saved abundance cube. **Analyze your own HSI** runs "
+        "unmixing on a user-uploaded cube. **Benchmark training** runs only "
         "after submission on the Run pipeline page."
     )
     st.subheader("Objectives and contributions")
@@ -648,12 +651,217 @@ def _render_run_pipeline():
     st.json(summary)
 
 
+def _custom_output_archive(result):
+    output = io.BytesIO()
+    np.savez_compressed(
+        output,
+        vca_endmembers=result["vca_endmembers"],
+        endmembers=result["endmembers"],
+        abundance_cube=result["abundance_cube"],
+        reconstructed_cube=result["reconstructed_cube"],
+        error_map=result["error_map"],
+        relative_reconstruction_error=result["relative_reconstruction_error"],
+    )
+    return output.getvalue()
+
+
+def _render_custom_hsi():
+    from src.custom_hsi import list_mat_cube_variables, load_custom_cube, run_custom_unmixing
+
+    st.title("Analyze your own hyperspectral cube")
+    st.info(
+        "Upload a numeric 3D .mat or .npy hyperspectral cube to run VCA, FCLS, "
+        "and the original EISNMF updates. This custom-data mode is unmixing-only: "
+        "it does not claim CNN classes or accuracy without compatible training labels."
+    )
+    uploaded_cube = st.file_uploader(
+        "Hyperspectral cube (.mat or .npy)",
+        type=["mat", "npy"],
+        key="custom-hsi-upload",
+        help=(
+            "The cube must be real, finite, non-negative data. The file limit is "
+            "200 MB and the processing limit is 8 million values."
+        ),
+    )
+    if uploaded_cube is None:
+        st.caption(
+            "Use a hyperspectral cube, not a regular RGB image. Supported array "
+            "layout defaults to height × width × bands; select the band axis below."
+        )
+        return
+
+    variable_name = None
+    if Path(uploaded_cube.name).suffix.lower() == ".mat":
+        try:
+            variables = list_mat_cube_variables(uploaded_cube)
+        except (OSError, ValueError, NotImplementedError) as error:
+            st.error(f"Could not inspect this MAT file: {error}")
+            return
+        if not variables:
+            st.error("No numeric 3D cube variables were found in this MAT file.")
+            return
+        variable_name = st.selectbox("Cube variable in MAT file", variables)
+
+    band_axis = st.selectbox(
+        "Band axis in uploaded array",
+        options=[2, 0, 1],
+        format_func=lambda axis: {
+            2: "Last axis (height × width × bands)",
+            0: "First axis (bands × height × width)",
+            1: "Middle axis (height × bands × width)",
+        }[axis],
+    )
+    n_endmembers = st.number_input(
+        "Number of endmembers",
+        min_value=2,
+        max_value=10,
+        value=4,
+        step=1,
+        help="Choose the number of material signatures to estimate.",
+    )
+    normalize = st.checkbox(
+        "Scale the cube maximum to 1",
+        value=True,
+        help="Disable this only if the cube is already calibrated to the scale you want.",
+    )
+    lam = st.number_input(
+        "EISNMF regularization lambda",
+        min_value=0.1,
+        max_value=20.0,
+        value=3.0,
+        step=0.1,
+    )
+    max_iter = st.slider("Maximum EISNMF iterations", 30, 300, 150, 10)
+
+    file_hash = hashlib.sha256(uploaded_cube.getbuffer()).hexdigest()
+    result_key = (
+        file_hash,
+        variable_name,
+        band_axis,
+        int(n_endmembers),
+        normalize,
+        float(lam),
+        int(max_iter),
+    )
+    if st.button("Run VCA + FCLS + EISNMF", type="primary"):
+        try:
+            cube = load_custom_cube(
+                uploaded_cube,
+                uploaded_cube.name,
+                variable_name=variable_name,
+                band_axis=band_axis,
+                normalize=normalize,
+            )
+            with st.spinner("Running the original EISNMF unmixing method..."):
+                result = run_custom_unmixing(
+                    cube,
+                    int(n_endmembers),
+                    lam=float(lam),
+                    max_iter=int(max_iter),
+                )
+            band_indices = [
+                max(0, min(cube.shape[2] - 1, round((cube.shape[2] - 1) * fraction)))
+                for fraction in (0.75, 0.45, 0.15)
+            ]
+            rgb_channels = []
+            for index in band_indices:
+                band = cube[:, :, index]
+                low, high = np.percentile(band, (2, 98))
+                rgb_channels.append(np.clip((band - low) / (high - low + 1e-8), 0, 1))
+            st.session_state["custom_hsi_result"] = (
+                result_key,
+                result,
+                np.stack(rgb_channels, axis=-1),
+                _custom_output_archive(result),
+            )
+        except (OSError, ValueError, NotImplementedError, np.linalg.LinAlgError) as error:
+            st.error(f"Custom-cube unmixing could not run: {error}")
+            return
+
+    saved_result = st.session_state.get("custom_hsi_result")
+    if saved_result is None or saved_result[0] != result_key:
+        return
+    _, result, input_rgb, output_archive = saved_result
+    band_indices = [
+        max(
+            0,
+            min(
+                result["reconstructed_cube"].shape[2] - 1,
+                round((result["reconstructed_cube"].shape[2] - 1) * fraction),
+            ),
+        )
+        for fraction in (0.75, 0.45, 0.15)
+    ]
+
+    metrics = st.columns(3)
+    metrics[0].metric(
+        "Relative reconstruction error",
+        f"{result['relative_reconstruction_error']:.5f}",
+    )
+    metrics[1].metric("EISNMF iterations", result["iterations"])
+    metrics[2].metric("Unmixing runtime", f"{result['runtime_seconds']:.1f} s")
+    st.caption(
+        "Reconstruction error measures spectral fit; it is not classification accuracy. "
+        "No ground-truth labels were supplied or used."
+    )
+
+    input_column, reconstruction_column = st.columns(2)
+    input_column.image(input_rgb, caption="False-colour input preview", width="stretch")
+    reconstruction_column.image(
+        result["reconstructed_cube"][:, :, [band_indices[0], band_indices[1], band_indices[2]]],
+        caption="False-colour EISNMF reconstruction",
+        width="stretch",
+    )
+
+    abundance_tabs = st.tabs(
+        [f"Endmember {index + 1}" for index in range(result["abundance_cube"].shape[2])]
+    )
+    for index, tab in enumerate(abundance_tabs):
+        tab.image(
+            result["abundance_cube"][:, :, index],
+            caption=f"Estimated abundance for endmember {index + 1}",
+            width="stretch",
+        )
+
+    endmember_figure, endmember_axis = plt.subplots(figsize=(10, 4))
+    for index in range(result["endmembers"].shape[1]):
+        endmember_axis.plot(
+            result["vca_endmembers"][:, index],
+            linestyle=":",
+            alpha=0.65,
+            label=f"VCA {index + 1}",
+        )
+        endmember_axis.plot(
+            result["endmembers"][:, index],
+            label=f"EISNMF {index + 1}",
+        )
+    endmember_axis.set_xlabel("Band index")
+    endmember_axis.set_ylabel("Scaled signal")
+    endmember_axis.set_title("VCA initialization and EISNMF endmembers")
+    endmember_axis.legend(ncol=2, fontsize="small")
+    _show_plot(endmember_figure)
+
+    error_figure, error_axis = plt.subplots(figsize=(6, 4))
+    error_image = error_axis.imshow(result["error_map"], cmap="magma")
+    error_axis.set_title("Per-pixel relative reconstruction error")
+    error_axis.axis("off")
+    error_figure.colorbar(error_image, ax=error_axis, fraction=0.046)
+    _show_plot(error_figure)
+
+    st.download_button(
+        "Download unmixing outputs (.npz)",
+        data=output_archive,
+        file_name="custom_eisnmf_outputs.npz",
+        mime="application/x-npz",
+    )
+
+
 def main():
     st.sidebar.title("EISNMF-CNN")
     comparison = _csv(RESULTS / "all_datasets_comparison.csv")
     page = st.sidebar.radio(
         "Navigate",
-        ["Home", "Dataset Explorer", "Run pipeline"],
+        ["Home", "Dataset Explorer", "Analyze your own HSI", "Run pipeline"],
     )
 
     available_tags = []
@@ -676,6 +884,8 @@ def main():
         )
         tag = next(tag for tag in available_tags if labels.get(tag, tag) == selected_label)
         _render_results(comparison, tag)
+    elif page == "Analyze your own HSI":
+        _render_custom_hsi()
     else:
         _render_run_pipeline()
 

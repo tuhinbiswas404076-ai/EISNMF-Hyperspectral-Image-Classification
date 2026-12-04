@@ -51,13 +51,31 @@ bands, four endmembers). Dimensions and class counts are read from the data or
 the completed-run CSV rather than hard-coded as app predictions. The
 `RUNS`/loader settings in the source define Urban's four-endmember run.
 
+## Analyze your own hyperspectral cube
+
+The **Analyze your own HSI** page accepts numeric 3D MATLAB `.mat` (v5/v7.2)
+or NumPy `.npy` cubes. Select the MAT variable and the band axis; the default
+layout is height × width × bands. Input values must be finite, real, and
+non-negative. The page scales the cube maximum to 1 by default, then runs the
+project's VCA, FCLS, and EISNMF methods and displays estimated endmembers,
+abundance maps, reconstruction, and relative reconstruction error. Outputs can
+be downloaded as `.npz`; uploaded user data is not saved to the repository.
+
+This custom-data mode is **unmixing only**. It does not report class predictions
+or accuracy. The saved CNNs and full training workflow are tied to the
+benchmark dataset feature/class definitions. Classification on a new scene
+requires compatible features and suitable labeled training/evaluation data.
+Uploads are limited by Streamlit to 200 MB per file and the processing path
+rejects cubes larger than 8 million values to protect app memory.
+
 ## Contributions and limitations
 
 This project brings the existing EISNMF abundance-estimation workflow and the
 existing spatial CNN classifier into a single reproducible pipeline, while
 exposing actual unmixing/classification figures and metrics in an interactive
 results browser. It also retains the notebook as the original research
-reference.
+reference. An optional custom-cube workflow reuses the same unmixing
+implementation for unlabeled user scenes.
 
 The full pipeline is computationally intensive, especially for Urban, and is
 not expected to fit every Streamlit Community Cloud instance. Raw datasets and

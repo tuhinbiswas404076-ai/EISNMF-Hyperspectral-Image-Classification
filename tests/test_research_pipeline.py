@@ -81,7 +81,7 @@ class ResearchPipelineTests(unittest.TestCase):
     def test_find_datasets_reports_missing_input(self):
         with tempfile.TemporaryDirectory() as temporary_directory:
             with patch("src.research_pipeline.glob.glob", return_value=[]):
-                with self.assertRaisesRegex(FileNotFoundError, "Dataset files were not found"):
+                with self.assertRaisesRegex(FileNotFoundError, "Benchmark dataset files were not found"):
                     find_datasets(
                         zip_path=str(Path(temporary_directory) / "missing.zip"),
                         data_root=temporary_directory,

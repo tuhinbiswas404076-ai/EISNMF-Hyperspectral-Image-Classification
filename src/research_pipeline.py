@@ -389,8 +389,10 @@ def find_datasets(zip_path=None, data_root=None,extract_to="data_unmixing"):
                 return os.path.dirname(found[0]) + os.sep
 
     raise FileNotFoundError(
-    "Dataset files were not found. Set HYPERSPECTRAL_DATA_ROOT to a dataset "
-    "folder or HYPERSPECTRAL_ZIP_PATH to the dataset archive."
+        "Benchmark dataset files were not found. The selected dataset must "
+        "contain the original .mat files under a Datasets/<dataset> folder. "
+        "Upload the original benchmark ZIP, choose its extracted data root, "
+        "or set HYPERSPECTRAL_DATA_ROOT/HYPERSPECTRAL_ZIP_PATH for a local run."
     )
 
 # Get clean material names from the ground truth-
