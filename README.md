@@ -209,8 +209,7 @@ architecture. The research figures are from the saved experiment outputs; the
 README embeds each file below, and the Streamlit gallery provides viewing and
 download controls.
 
-<details>
-<summary>Jasper Ridge figures</summary>
+### Jasper Ridge figures
 
 ![Jasper Ridge VCA initialization](figures/Jasper/00_vca_initialization.png)
 ![Jasper Ridge RGB and ground truth](figures/Jasper/01_original_and_groundtruth.png)
@@ -224,10 +223,7 @@ download controls.
 ![Jasper Ridge classification and error maps](figures/Jasper/09_classification_map.png)
 ![Jasper Ridge CNN architecture](figures/Jasper/10_cnn_architecture.png)
 
-</details>
-
-<details>
-<summary>Samson figures</summary>
+### Samson figures
 
 ![Samson VCA initialization](figures/Samson/00_vca_initialization.png)
 ![Samson RGB and ground truth](figures/Samson/01_original_and_groundtruth.png)
@@ -241,10 +237,7 @@ download controls.
 ![Samson classification and error maps](figures/Samson/09_classification_map.png)
 ![Samson CNN architecture](figures/Samson/10_cnn_architecture.png)
 
-</details>
-
-<details>
-<summary>Urban (4 endmembers) figures</summary>
+### Urban (4 endmembers) figures
 
 ![Urban VCA initialization](figures/Urban4/00_vca_initialization.png)
 ![Urban RGB and ground truth](figures/Urban4/01_original_and_groundtruth.png)
@@ -257,8 +250,6 @@ download controls.
 ![Urban per-class accuracy](figures/Urban4/08_per_class_accuracy.png)
 ![Urban classification and error maps](figures/Urban4/09_classification_map.png)
 ![Urban CNN architecture](figures/Urban4/10_cnn_architecture.png)
-
-</details>
 
 ### Cross-dataset plots
 
