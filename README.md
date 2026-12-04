@@ -269,6 +269,21 @@ download controls.
 The comparison files use the measured CSV outputs. Test-inference runtime was
 not recorded by the legacy runs, so a test-time comparison is not shown.
 
+### Supplemental saved map files
+
+Alongside the PNG previews, the repository includes nine original MATLAB
+`.fig` files under `figures/source_matlab/` and five ground-truth label-map
+`.mat` files under `results/source_maps/` (Jasper Ridge, Samson, and Urban
+4/5/6-endmember variants). The `.fig` files can be opened in MATLAB; the `.mat`
+files preserve the corresponding label arrays. The large raw hyperspectral
+data cubes remain excluded.
+
+- **Jasper Ridge:** `end4_Abundance.fig`, `end4_Materials.fig`, and
+  `Jasper_GT.mat`.
+- **Samson:** `end3_Abundances.fig`, `end3_Materials.fig`, and `Samson_GT.mat`.
+- **Urban:** `end4_material_abundance.fig`, the endmember/abundance figures for
+  5 and 6 endmembers, and the matching `end4/5/6_groundTruth.mat` arrays.
+
 ### Application screenshot
 
 The following is a screenshot of the locally running Streamlit application
@@ -292,8 +307,8 @@ showing the completed experiment records:
 ├── .streamlit/
 │   └── config.toml
 ├── data_unmixing/             # local only; excluded from Git
-├── figures/                   # actual per-dataset and comparison plots
-├── results/                   # CSVs, EISNMF outputs, CNN weights, compressed cubes
+├── figures/                   # PNG plots and saved MATLAB .fig maps
+├── results/                   # CSVs, EISNMF outputs, weights, cubes, GT map arrays
 └── models/                    # model-weight documentation
 ```
 

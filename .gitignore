@@ -230,6 +230,11 @@ data_unmixing-main.zip
 !results/Jasper/eisnmf_outputs.mat
 !results/Samson/eisnmf_outputs.mat
 !results/Urban4/eisnmf_outputs.mat
+!results/source_maps/Jasper/Jasper_GT.mat
+!results/source_maps/Samson/Samson_GT.mat
+!results/source_maps/Urban/end4_groundTruth.mat
+!results/source_maps/Urban/end5_groundTruth.mat
+!results/source_maps/Urban/end6_groundTruth.mat
 
 # Large generated arrays and model weights
 *.npy
