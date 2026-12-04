@@ -1,6 +1,9 @@
 """Streamlit viewer for genuine EISNMF-CNN results and optional full training."""
 
 import os
+import tempfile
+import zipfile
+from contextlib import nullcontext
 from pathlib import Path
 
 import matplotlib.pyplot as plt
@@ -567,16 +570,17 @@ def _render_run_pipeline():
             value=os.environ.get("HYPERSPECTRAL_DATA_ROOT", ""),
             help="Point this at the extracted data root or its Datasets folder.",
         )
-        zip_path = st.text_input(
-            "Dataset ZIP path (optional)",
-            value=os.environ.get("HYPERSPECTRAL_ZIP_PATH", ""),
+        uploaded_zip = st.file_uploader(
+            "Upload dataset ZIP (optional)",
+            type=["zip"],
+            help="A selected ZIP is used instead of the dataset directory.",
         )
         submitted = st.form_submit_button("Run EISNMF + CNN")
 
     if not submitted:
         st.caption(
-            "Alternatively set HYPERSPECTRAL_DATA_ROOT or HYPERSPECTRAL_ZIP_PATH "
-            "in your environment before starting the app."
+            "Upload the dataset ZIP here, or set HYPERSPECTRAL_DATA_ROOT or "
+            "HYPERSPECTRAL_ZIP_PATH in your environment."
         )
         return
 
@@ -584,15 +588,6 @@ def _render_run_pipeline():
         from src.research_pipeline import find_datasets, run_pipeline
     except ImportError as error:
         st.error(f"Training dependencies could not be imported: {error}")
-        return
-
-    try:
-        resolved_root = find_datasets(
-            zip_path=zip_path.strip() or None,
-            data_root=data_root.strip() or None,
-        )
-    except FileNotFoundError as error:
-        st.error(str(error))
         return
 
     dataset_name, endmembers = DATASET_TAGS[dataset_label]
@@ -603,12 +598,43 @@ def _render_run_pipeline():
         progress.progress(min(max(float(value), 0.0), 1.0))
         status.info(message)
 
-    summary = run_pipeline(
-        dataset_name,
-        endmembers,
-        data_root=resolved_root,
-        progress_callback=update_progress,
+    upload_context = (
+        tempfile.TemporaryDirectory(prefix="eisnmf-dataset-")
+        if uploaded_zip is not None
+        else nullcontext()
     )
+    with upload_context as temporary_directory:
+        zip_path = os.environ.get("HYPERSPECTRAL_ZIP_PATH")
+        extraction_directory = "data_unmixing"
+        resolved_data_root = data_root.strip() or None
+
+        if uploaded_zip is not None:
+            archive_path = Path(temporary_directory) / "dataset.zip"
+            with archive_path.open("wb") as archive:
+                archive.write(uploaded_zip.getbuffer())
+            zip_path = str(archive_path)
+            extraction_directory = str(Path(temporary_directory) / "extracted")
+            resolved_data_root = None
+
+        try:
+            resolved_root = find_datasets(
+                zip_path=zip_path,
+                data_root=resolved_data_root,
+                extract_to=extraction_directory,
+            )
+        except FileNotFoundError as error:
+            st.error(str(error))
+            return
+        except zipfile.BadZipFile:
+            st.error("The selected file is not a valid ZIP archive.")
+            return
+
+        summary = run_pipeline(
+            dataset_name,
+            endmembers,
+            data_root=resolved_root,
+            progress_callback=update_progress,
+        )
     comparison_path = RESULTS / "all_datasets_comparison.csv"
     comparison = _csv(comparison_path)
     if comparison is None:

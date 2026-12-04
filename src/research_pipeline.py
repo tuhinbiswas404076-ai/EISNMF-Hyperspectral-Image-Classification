@@ -345,10 +345,12 @@ def recon_error(Y, A, M, S):
 # find the dataset folder or zip file
 def find_datasets(zip_path=None, data_root=None,extract_to="data_unmixing"):
 
-    # check folders first
-    folders = [data_root] if data_root else []
+    # An explicitly supplied archive (including a Streamlit upload) takes precedence.
+    explicit_zip = zip_path if zip_path and os.path.isfile(zip_path) else None
+    folders = [] if explicit_zip else ([data_root] if data_root else [])
 
-    folders += [ ".", "data_unmixing-main", "data_unmixing", "/mnt/user-data/uploads"]
+    if not explicit_zip:
+        folders += [ ".", "data_unmixing-main", "data_unmixing", "/mnt/user-data/uploads"]
 
     for folder in folders:
         if folder and os.path.isdir(folder):
@@ -361,7 +363,7 @@ def find_datasets(zip_path=None, data_root=None,extract_to="data_unmixing"):
                 return os.path.dirname(found[0]) + os.sep
 
     # check zip files
-    zips = [zip_path] if zip_path else []
+    zips = [explicit_zip] if explicit_zip else []
 
     zips += glob.glob("data_unmixing*.zip")
     zips += glob.glob( os.path.join(os.path.expanduser("~"), "Downloads", "data_unmixing*.zip"))

@@ -332,7 +332,7 @@ python -m pip install -r requirements.txt
 streamlit run app.py
 ```
 
-The completed-result explorer works from the included CSV/PNG outputs. For
+The completed-result explorer works from the included CSV/PNG outputs. To run
 training, provide either:
 
 - An extracted dataset root containing the dataset `Datasets` directory; or
@@ -347,9 +347,12 @@ $env:HYPERSPECTRAL_ZIP_PATH = "D:\datasets\data_unmixing-main.zip"
 streamlit run app.py
 ```
 
-Alternatively, enter a data path on the **Run pipeline** page. The dataset
-folder is not included in this repository because it is large and has its own
-license. Obtain it from the original dataset source and follow its terms.
+On the **Run pipeline** page, upload the ZIP directly with the file picker; no
+ZIP path is needed. A ZIP upload takes precedence over the optional extracted
+directory field. For local runs, environment paths remain supported. The
+dataset folder is not included in this repository because it is large and has
+its own license. Obtain it from the original dataset source and follow its
+terms.
 
 The app's default result mode uses the saved experiment outputs. Choose **Run
 EISNMF + CNN** to start a new computation; the app displays stage/epoch progress
@@ -391,11 +394,11 @@ verified against the stored confusion matrices. Full training was not run on
 Cloud.
 
 The precomputed results, compressed outputs, and saved weights enable the
-results browser and held-out inference without the original datasets.
-Community Cloud cannot access a path on your PC. To train remotely, provision
-the dataset to the app runtime using a suitable external storage/download
-workflow, or run training locally; do not commit the raw dataset just to make
-deployment appear complete.
+results browser and held-out inference without the original datasets. Community
+Cloud cannot access a path on your PC, but the **Run pipeline** page accepts a
+direct ZIP upload. Full training may still exceed Cloud memory or storage
+limits; use a suitably provisioned machine for large runs rather than
+committing the raw dataset.
 
 ### Troubleshooting
 
@@ -403,8 +406,8 @@ deployment appear complete.
   environment, and install `requirements.txt` with that interpreter.
 - **No results appear:** confirm the small CSV and PNG outputs are present in
   the repository and have been pushed.
-- **Dataset not found:** set `HYPERSPECTRAL_DATA_ROOT` or
-  `HYPERSPECTRAL_ZIP_PATH`, or provide the path on the pipeline page.
+- **Dataset not found:** upload the dataset ZIP on the **Run pipeline** page,
+  or set `HYPERSPECTRAL_DATA_ROOT` / `HYPERSPECTRAL_ZIP_PATH` for local runs.
 - **Graphviz message:** Graphviz is optional. The model still trains if the
   `dot` executable is missing; install Graphviz and add its `bin` folder to
   `PATH` only if you want `plot_model`'s PNG.

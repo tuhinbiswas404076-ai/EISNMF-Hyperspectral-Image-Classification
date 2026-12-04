@@ -1,5 +1,6 @@
 import tempfile
 import unittest
+import zipfile
 from pathlib import Path
 from unittest.mock import patch
 
@@ -48,6 +49,34 @@ class ResearchPipelineTests(unittest.TestCase):
             resolved = find_datasets(data_root=str(datasets))
 
             self.assertEqual(Path(resolved).resolve(), datasets.resolve())
+
+    def test_find_datasets_prefers_an_explicit_zip_over_a_directory(self):
+        with tempfile.TemporaryDirectory() as temporary_directory:
+            root = Path(temporary_directory)
+            existing_datasets = root / "existing" / "Datasets"
+            (existing_datasets / "Jasper").mkdir(parents=True)
+
+            archive_source = root / "archive-source" / "Datasets" / "Jasper"
+            archive_source.mkdir(parents=True)
+            marker = archive_source / "from-upload.txt"
+            marker.write_text("uploaded dataset", encoding="utf-8")
+
+            zip_path = root / "dataset.zip"
+            with zipfile.ZipFile(zip_path, "w") as archive:
+                archive.write(
+                    marker,
+                    "data_unmixing-main/Datasets/Jasper/from-upload.txt",
+                )
+
+            extraction_root = root / "extracted"
+            resolved = find_datasets(
+                zip_path=str(zip_path),
+                data_root=str(existing_datasets.parent),
+                extract_to=str(extraction_root),
+            )
+
+            expected = extraction_root / "data_unmixing-main" / "Datasets"
+            self.assertEqual(Path(resolved).resolve(), expected.resolve())
 
     def test_find_datasets_reports_missing_input(self):
         with tempfile.TemporaryDirectory() as temporary_directory:
